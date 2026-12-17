@@ -212,3 +212,30 @@ test_that("tiles are filled with the colour of their orientation", {
     expect_setequal(tiles$fill, c("black", "red"))
     expect_equal(tiles$fill, tiles$colour)
 })
+
+test_that("failed workers give an error instead of an incomplete plot", {
+    skip_on_os("windows")
+    set.seed(1)
+    s <- random_seq(3000)
+
+    # mclapply also gives its own warnings
+    local_mocked_bindings(compute_dotplot_data = function(...) stop("worker problem"))
+    expect_error(
+        suppressWarnings(seqdotplot(s, s, threads = 2)),
+        "parallel matching failed: worker problem"
+    )
+
+    # kill only the worker that handles the second chunk
+    main_process <- Sys.getpid()
+    second_chunk <- substr(s, 1001, 1020)
+    local_mocked_bindings(compute_dotplot_data = function(s1, ...) {
+        if (startsWith(s1, second_chunk) && Sys.getpid() != main_process) {
+            tools::pskill(Sys.getpid(), tools::SIGKILL)
+        }
+        data.frame(x = 0, y = 0)
+    })
+    expect_error(
+        suppressWarnings(seqdotplot(s, s, threads = 2)),
+        "a worker process was killed"
+    )
+})

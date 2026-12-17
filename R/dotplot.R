@@ -151,6 +151,7 @@ find_matches <- function(s1, s2, width, step, n_mismatches, threads) {
         },
         mc.cores = threads
     )
+    check_workers(chunk_matches)
     dplyr::bind_rows(chunk_matches)
 }
 
@@ -190,4 +191,21 @@ usable_threads <- function(threads) {
         return(1)
     }
     threads
+}
+
+# error if any chunk is missing, as the plot would silently lack its matches
+check_workers <- function(chunk_matches) {
+    failed <- !vapply(chunk_matches, is.data.frame, logical(1))
+    if (!any(failed)) {
+        return(invisible())
+    }
+
+    first <- chunk_matches[[which(failed)[1]]]
+    # a killed worker returns NULL rather than an error
+    reason <- if (is.null(first)) {
+        "a worker process was killed, possibly by running out of memory"
+    } else {
+        conditionMessage(attr(first, "condition"))
+    }
+    stop("parallel matching failed: ", reason, ". Try fewer `threads`.", call. = FALSE)
 }
