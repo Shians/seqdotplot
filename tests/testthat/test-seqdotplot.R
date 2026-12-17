@@ -253,3 +253,10 @@ test_that("sequences must contain only DNA letters", {
     # ambiguity codes, gaps and lowercase are valid
     expect_no_error(seqdotplot("ACGTMRWSYKVHDBN-acgt", s))
 })
+
+test_that("logical arguments must be TRUE or FALSE", {
+    s <- "ACGTACGTACGTACGT"
+
+    expect_error(seqdotplot(s, s, match_reverse = NA), "`match_reverse` must be TRUE or FALSE")
+    expect_error(seqdotplot(s, s, longer_as_x = "a"), "`longer_as_x` must be TRUE or FALSE")
+})

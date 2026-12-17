@@ -61,6 +61,8 @@ seqdotplot <- function(
     check_count(step, "step", min = 1)
     check_count(n_mismatches, "n_mismatches", min = 0)
     check_count(threads, "threads", min = 1)
+    check_flag(longer_as_x, "longer_as_x")
+    check_flag(match_reverse, "match_reverse")
     stopifnot(n_mismatches < width)
     geom <- match.arg(geom)
     threads <- usable_threads(threads)
@@ -225,5 +227,11 @@ check_dna <- function(x, name) {
             if ("U" %in% invalid) ". Convert RNA to DNA first",
             call. = FALSE
         )
+    }
+}
+
+check_flag <- function(x, name) {
+    if (!isTRUE(x) && !isFALSE(x)) {
+        stop("`", name, "` must be TRUE or FALSE", call. = FALSE)
     }
 }
