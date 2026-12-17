@@ -239,3 +239,17 @@ test_that("failed workers give an error instead of an incomplete plot", {
         "a worker process was killed"
     )
 })
+
+test_that("sequences must contain only DNA letters", {
+    s <- "ACGTACGTACGTACGT"
+
+    expect_error(seqdotplot("ACGTXXJACGT", s), "`s1` contains invalid characters: X J$")
+    expect_error(seqdotplot(s, "ACGTXXJACGT"), "`s2` contains invalid characters: X J$")
+    expect_error(
+        seqdotplot(s, "ACGUACGUACGU", match_reverse = FALSE),
+        "`s2` contains invalid characters: U. Convert RNA to DNA first"
+    )
+
+    # ambiguity codes, gaps and lowercase are valid
+    expect_no_error(seqdotplot("ACGTMRWSYKVHDBN-acgt", s))
+})

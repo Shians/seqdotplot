@@ -2,9 +2,9 @@
 #'
 #' Compares every window of one sequence against every window of another and
 #' draws a dot where they match, on either the forward or the reverse complement
-#' strand. Intended for DNA sequences.
+#' strand.
 #'
-#' @param s1,s2 The sequences to compare. Each a single non-empty string, or an
+#' @param s1,s2 The DNA sequences to compare. Each a single non-empty string, or an
 #'   object that `as.character()` converts to one, such as a
 #'   [Biostrings::DNAString]. `s1` is drawn on the x-axis and `s2` on the y-axis
 #'   unless `longer_as_x` swaps them. The axes are labelled with the expressions
@@ -30,7 +30,10 @@
 #'   `"forward"` or `"reverse"`. Reverse matches are positioned on the original
 #'   strand of both sequences.
 #'
-#' @details Case is ignored. N counts as a mismatch to every base, including
+#' @details Sequences may contain any letter in [Biostrings::DNA_ALPHABET], and
+#'   anything else is an error. RNA must be converted to DNA first.
+#'
+#'   Case is ignored. N counts as a mismatch to every base, including
 #'   another N.
 #'
 #' @examples
@@ -68,6 +71,8 @@ seqdotplot <- function(
     # ignore case, which often only marks soft-masked repeats
     s1 <- toupper(as_single_sequence(s1, "s1"))
     s2 <- toupper(as_single_sequence(s2, "s2"))
+    check_dna(s1, "s1")
+    check_dna(s2, "s2")
 
     # s1 is drawn on x and s2 on y, so swap the sequences along with their labels
     if (longer_as_x && nchar(s2) > nchar(s1)) {
@@ -208,4 +213,17 @@ check_workers <- function(chunk_matches) {
         conditionMessage(attr(first, "condition"))
     }
     stop("parallel matching failed: ", reason, ". Try fewer `threads`.", call. = FALSE)
+}
+
+# error unless the uppercase string x contains only DNA letters
+check_dna <- function(x, name) {
+    invalid <- setdiff(strsplit(x, "")[[1]], Biostrings::DNA_ALPHABET)
+    if (length(invalid) > 0) {
+        stop(
+            "`", name, "` contains invalid characters: ",
+            paste(invalid, collapse = " "),
+            if ("U" %in% invalid) ". Convert RNA to DNA first",
+            call. = FALSE
+        )
+    }
 }

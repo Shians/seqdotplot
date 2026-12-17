@@ -17,7 +17,7 @@ seqdotplot(
 )
 }
 \arguments{
-\item{s1, s2}{The sequences to compare. Each a single non-empty string, or an
+\item{s1, s2}{The DNA sequences to compare. Each a single non-empty string, or an
 object that \code{as.character()} converts to one, such as a
 \link[Biostrings:DNAString]{Biostrings::DNAString}. \code{s1} is drawn on the x-axis and \code{s2} on the y-axis
 unless \code{longer_as_x} swaps them. The axes are labelled with the expressions
@@ -54,9 +54,12 @@ strand of both sequences.
 \description{
 Compares every window of one sequence against every window of another and
 draws a dot where they match, on either the forward or the reverse complement
-strand. Intended for DNA sequences.
+strand.
 }
 \details{
+Sequences may contain any letter in \link[Biostrings:DNA_ALPHABET]{Biostrings::DNA_ALPHABET}, and
+anything else is an error. RNA must be converted to DNA first.
+
 Case is ignored. N counts as a mismatch to every base, including
 another N.
 }
