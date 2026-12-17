@@ -105,3 +105,19 @@ test_that("case is ignored", {
         expect_equal(hits(mixed, orientation), hits(upper, orientation))
     }
 })
+
+test_that("N does not match N", {
+    set.seed(1)
+    left <- random_seq(100)
+    right <- random_seq(100)
+    s <- paste0(left, strrep("N", 50), right)
+
+    fwd <- hits(seqdotplot(s, s, threads = 1), "forward")
+    # only the windows clear of the gap match themselves
+    expect_equal(fwd$x[fwd$x == fwd$y], c(0:90, 150:240))
+
+    # a single N uses up one allowed mismatch
+    s <- paste0(left, "N", right)
+    fwd <- hits(seqdotplot(s, s, n_mismatches = 1, threads = 1), "forward")
+    expect_equal(fwd$x[fwd$x == fwd$y], 0:191)
+})

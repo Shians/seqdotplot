@@ -14,7 +14,8 @@ inline const size_t matched_chars(string_view s1, string_view s2) {
     size_t n_match = 0;
 
     for (auto i = 0; i < n_max; i++) {
-        if (s1[i] == s2[i]) {
+        // N is an unknown base, so it does not match anything, even another N
+        if (s1[i] == s2[i] && s1[i] != 'N') {
             n_match++;
         }
     }

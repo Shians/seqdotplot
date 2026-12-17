@@ -2,7 +2,7 @@
 #'
 #' Draws a sequence dotplot with forward and reverse complement matching. The
 #' first sequence is represented on the x-axis unless `longer_as_x` is TRUE.
-#' Case is ignored.
+#' Case is ignored, and N counts as a mismatch to every base including N.
 #'
 #' @param s1 the first sequence.
 #' @param s2 the second sequence.
