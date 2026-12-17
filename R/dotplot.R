@@ -133,7 +133,7 @@ seqdotplot <- function(
 
             offset <- if (s1_longer) nchar(s1) else nchar(s2)
             dotplot_data_rev <- dplyr::bind_rows(dotplot_data_rev) |>
-                dplyr::mutate(x = offset - x) |>
+                dplyr::mutate(x = offset - width - x) |>
                 dplyr::mutate(orientation = "reverse")
 
             dotplot_data <- dplyr::bind_rows(dotplot_data_fwd, dotplot_data_rev) |>
