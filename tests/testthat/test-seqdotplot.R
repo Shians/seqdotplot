@@ -38,3 +38,13 @@ test_that("reverse matches are flipped along the reverse complemented sequence",
         expect_equal(hits(p, "reverse"), s$expected)
     }
 })
+
+test_that("matches spanning chunk boundaries are kept", {
+    skip_on_os("windows")
+    set.seed(1)
+    s <- random_seq(3000)
+
+    fwd <- hits(seqdotplot(s, s, threads = 2), "forward")
+    expect_equal(fwd$x[fwd$x == fwd$y], 0:2990)
+    expect_false(anyDuplicated(fwd) > 0)
+})

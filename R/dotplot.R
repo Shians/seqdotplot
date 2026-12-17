@@ -42,13 +42,10 @@ seqdotplot <- function(
     }
 
     chunk_width <- 1000
+    # chunks overlap by width - 1 so that windows spanning a boundary are kept
     str_break <- function(str) {
-        width <- chunk_width
-        substring(
-            str,
-            seq(1, nchar(str), width),
-            seq(width, nchar(str) + width - 1, width)
-        )
+        starts <- seq(1, nchar(str), chunk_width)
+        substring(str, starts, starts + chunk_width + width - 2)
     }
 
     if (threads == 1 || (nchar(s1) <= chunk_width && nchar(s2) <= chunk_width)) {
