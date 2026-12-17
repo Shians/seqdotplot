@@ -202,3 +202,13 @@ test_that("forward matches are black with or without reverse matches", {
         }
     }
 })
+
+test_that("tiles are filled with the colour of their orientation", {
+    set.seed(1)
+    s <- random_seq(300)
+
+    p <- seqdotplot(s, rev_comp(s), geom = "tile", threads = 1)
+    tiles <- ggplot2::layer_data(p)
+    expect_setequal(tiles$fill, c("black", "red"))
+    expect_equal(tiles$fill, tiles$colour)
+})

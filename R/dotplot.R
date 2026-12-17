@@ -107,13 +107,16 @@ seqdotplot <- function(
     if (geom == "point") {
         p <- p + ggplot2::geom_point(shape = 15, size = 0.1)
     } else if (geom == "tile") {
-        p <- p + ggplot2::geom_tile()
+        p <- p + ggplot2::geom_tile(ggplot2::aes(fill = .data$orientation))
     }
 
     p +
         ggplot2::scale_x_continuous(expand = c(0, 0), position = "top") +
         ggplot2::scale_y_reverse(expand = c(0, 0)) +
-        ggplot2::scale_colour_manual(values = c("forward" = "black", "reverse" = "red")) +
+        ggplot2::scale_colour_manual(
+            values = c("forward" = "black", "reverse" = "red"),
+            aesthetics = c("colour", "fill")
+        ) +
         ggplot2::theme_classic() +
         ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(size = 3))) +
         ggplot2::theme(panel.border = ggplot2::element_rect(colour = "black", fill = NA)) +
