@@ -41,7 +41,8 @@ seqdotplot <- function(
         ylab <- temp
     }
 
-    chunk_width <- 1000
+    # a multiple of step, so that every chunk starts on the step grid
+    chunk_width <- ceiling(1000 / step) * step
     # chunks overlap by width - 1 so that windows spanning a boundary are kept
     str_break <- function(str) {
         starts <- seq(1, nchar(str), chunk_width)

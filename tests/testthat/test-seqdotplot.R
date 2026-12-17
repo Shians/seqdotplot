@@ -48,3 +48,12 @@ test_that("matches spanning chunk boundaries are kept", {
     expect_equal(fwd$x[fwd$x == fwd$y], 0:2990)
     expect_false(anyDuplicated(fwd) > 0)
 })
+
+test_that("step positions are continuous across chunks", {
+    skip_on_os("windows")
+    set.seed(1)
+    s <- random_seq(3000)
+
+    fwd <- hits(seqdotplot(s, s, step = 3, threads = 2), "forward")
+    expect_equal(fwd$x[fwd$x == fwd$y], seq(0, 2990, by = 3))
+})
