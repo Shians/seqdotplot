@@ -34,7 +34,8 @@
 #'   anything else is an error. RNA must be converted to DNA first.
 #'
 #'   Case is ignored. N counts as a mismatch to every base, including
-#'   another N.
+#'   another N. If either sequence is shorter than `width`, the plot is empty
+#'   and a warning is given.
 #'
 #' @examples
 #' set.seed(1)
@@ -63,7 +64,9 @@ seqdotplot <- function(
     check_count(threads, "threads", min = 1)
     check_flag(longer_as_x, "longer_as_x")
     check_flag(match_reverse, "match_reverse")
-    stopifnot(n_mismatches < width)
+    if (n_mismatches >= width) {
+        stop("`n_mismatches` must be less than `width`", call. = FALSE)
+    }
     geom <- match.arg(geom)
     threads <- usable_threads(threads)
 
@@ -75,6 +78,12 @@ seqdotplot <- function(
     s2 <- toupper(as_single_sequence(s2, "s2"))
     check_dna(s1, "s1")
     check_dna(s2, "s2")
+    if (min(nchar(s1), nchar(s2)) < width) {
+        warning(
+            "a sequence is shorter than `width`, so there are no windows to compare",
+            call. = FALSE
+        )
+    }
 
     # s1 is drawn on x and s2 on y, so swap the sequences along with their labels
     if (longer_as_x && nchar(s2) > nchar(s1)) {

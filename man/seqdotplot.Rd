@@ -61,7 +61,8 @@ Sequences may contain any letter in \link[Biostrings:DNA_ALPHABET]{Biostrings::D
 anything else is an error. RNA must be converted to DNA first.
 
 Case is ignored. N counts as a mismatch to every base, including
-another N.
+another N. If either sequence is shorter than \code{width}, the plot is empty
+and a warning is given.
 }
 \examples{
 set.seed(1)
