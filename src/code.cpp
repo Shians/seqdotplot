@@ -9,18 +9,22 @@ using std::string;
 using std::string_view;
 using std::vector;
 
-inline const size_t matched_chars(string_view s1, string_view s2) {
-    size_t n_max = s1.length();
-    size_t n_match = 0;
+// whether two windows of equal length differ at no more than max_mismatches bases
+inline bool windows_match(string_view s1, string_view s2, int max_mismatches) {
+    int n_mismatches = 0;
 
-    for (auto i = 0; i < n_max; i++) {
+    for (size_t i = 0; i < s1.length(); i++) {
         // N is an unknown base, so it does not match anything, even another N
-        if (s1[i] == s2[i] && s1[i] != 'N') {
-            n_match++;
+        if (s1[i] != s2[i] || s1[i] == 'N') {
+            n_mismatches++;
+            // most windows do not match, so stopping early saves most of the work
+            if (n_mismatches > max_mismatches) {
+                return false;
+            }
         }
     }
 
-    return(n_match);
+    return true;
 }
 
 // [[Rcpp::export]]
@@ -47,7 +51,7 @@ DataFrame compute_dotplot_data(String r_s1, String r_s2, int wsize, int step, in
         for (auto j = 0; j < nrow; j += step) {
             auto sub_v2 = s2_v.substr(j, wsize);
 
-            if (wsize - matched_chars(sub_v1, sub_v2) <= n_mismatches) {
+            if (windows_match(sub_v1, sub_v2, n_mismatches)) {
                 x_coord.push_back(i);
                 y_coord.push_back(j);
             }

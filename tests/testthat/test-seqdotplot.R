@@ -164,3 +164,28 @@ test_that("Windows falls back to a single thread", {
     expect_warning(p <- seqdotplot(s, s, threads = 2), "not supported on Windows")
     expect_equal(p$data, seqdotplot(s, s, threads = 1)$data)
 })
+
+test_that("matches agree with a direct comparison of every window", {
+    set.seed(1)
+    a <- random_seq(80)
+    b <- random_seq(60)
+    width <- 8
+    windows <- function(s) {
+        starts <- seq_len(nchar(s) - width + 1)
+        strsplit(substring(s, starts, starts + width - 1), "")
+    }
+
+    for (n_mismatches in c(0, 3, 7)) {
+        is_match <- outer(
+            windows(a), windows(b),
+            Vectorize(function(x, y) sum(x != y) <= n_mismatches)
+        )
+        expected <- which(is_match, arr.ind = TRUE) - 1
+        expected <- expected[order(expected[, 1], expected[, 2]), , drop = FALSE]
+
+        p <- seqdotplot(a, b, width = width, n_mismatches = n_mismatches, threads = 1)
+        fwd <- hits(p, "forward")
+        expect_equal(fwd$x, as.numeric(expected[, 1]))
+        expect_equal(fwd$y, as.numeric(expected[, 2]))
+    }
+})
