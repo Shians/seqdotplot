@@ -34,5 +34,5 @@ ggplot object containing the sequence dotplot
 }
 \description{
 Draws a sequence dotplot with forward and reverse complement matching. The
-longer sequence will be represented on the X-axis.
+first sequence is represented on the x-axis unless `longer_as_x` is TRUE.
 }

@@ -57,3 +57,40 @@ test_that("step positions are continuous across chunks", {
     fwd <- hits(seqdotplot(s, s, step = 3, threads = 2), "forward")
     expect_equal(fwd$x[fwd$x == fwd$y], seq(0, 2990, by = 3))
 })
+
+test_that("sequences are drawn on the axis carrying their label", {
+    skip_on_os("windows")
+    set.seed(1)
+    s <- planted_reverse()
+    target <- s$target
+    query <- s$query
+    swapped <- data.frame(x = rev(s$expected$y), y = rev(s$expected$x))
+
+    for (threads in 1:2) {
+        p <- seqdotplot(query, target, width = 20, threads = threads)
+        expect_equal(c(p$labels$x, p$labels$y), c("query", "target"))
+        expect_equal(hits(p, "reverse"), swapped)
+
+        p <- seqdotplot(query, target, width = 20, longer_as_x = TRUE, threads = threads)
+        expect_equal(c(p$labels$x, p$labels$y), c("target", "query"))
+        expect_equal(hits(p, "reverse"), s$expected)
+    }
+})
+
+test_that("thread count does not change the result", {
+    skip_on_os("windows")
+    set.seed(1)
+    a <- random_seq(2500)
+    b <- random_seq(1300)
+
+    for (s in list(list(a, b), list(b, a), list(a, a))) {
+        for (step in c(1, 3)) {
+            single <- seqdotplot(s[[1]], s[[2]], width = 6, step = step, n_mismatches = 1, threads = 1)
+            multi <- seqdotplot(s[[1]], s[[2]], width = 6, step = step, n_mismatches = 1, threads = 2)
+            for (orientation in c("forward", "reverse")) {
+                expect_gt(nrow(hits(single, orientation)), 0)
+                expect_equal(hits(multi, orientation), hits(single, orientation))
+            }
+        }
+    }
+})

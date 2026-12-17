@@ -1,7 +1,7 @@
 #' Draw sequence dotplot
 #'
 #' Draws a sequence dotplot with forward and reverse complement matching. The
-#' longer sequence will be represented on the X-axis.
+#' first sequence is represented on the x-axis unless `longer_as_x` is TRUE.
 #'
 #' @param s1 the first sequence.
 #' @param s2 the second sequence.
@@ -34,12 +34,17 @@ seqdotplot <- function(
     s1 <- as.character(s1)
     s2 <- as.character(s2)
 
-    s1_longer <- nchar(s1) > nchar(s2)
-    if (longer_as_x && !s1_longer) {
+    # s1 is drawn on x and s2 on y, so swap the sequences along with their labels
+    if (longer_as_x && nchar(s2) > nchar(s1)) {
+        temp <- s1
+        s1 <- s2
+        s2 <- temp
+
         temp <- xlab
         xlab <- ylab
         ylab <- temp
     }
+    s1_longer <- nchar(s1) > nchar(s2)
 
     # a multiple of step, so that every chunk starts on the step grid
     chunk_width <- ceiling(1000 / step) * step
@@ -145,6 +150,13 @@ seqdotplot <- function(
             dplyr::arrange(.data$x)
         } else {
             dotplot_data <- dotplot_data_fwd
+        }
+
+        # the chunked string was computed as x, so if that was s2 swap back
+        if (!s1_longer) {
+            dotplot_data <- dotplot_data |>
+                dplyr::rename(x = "y", y = "x") |>
+                dplyr::arrange(.data$x)
         }
     }
 
