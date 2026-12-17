@@ -79,121 +79,20 @@ seqdotplot <- function(
         xlab <- ylab
         ylab <- temp
     }
-    s1_longer <- nchar(s1) > nchar(s2)
 
-    # a multiple of step, so that every chunk starts on the step grid
-    chunk_width <- ceiling(1000 / step) * step
-    # chunks overlap by width - 1 so that windows spanning a boundary are kept
-    str_break <- function(str) {
-        starts <- seq(1, nchar(str), chunk_width)
-        substring(str, starts, starts + chunk_width + width - 2)
+    dotplot_data <- find_matches(s1, s2, width, step, n_mismatches, threads) |>
+        dplyr::mutate(orientation = "forward")
+
+    if (match_reverse) {
+        # a window at y on the reverse complement of s2 starts at
+        # nchar(s2) - width - y on s2 itself
+        reverse_data <- s1 |>
+            find_matches(reverse_complement(s2), width, step, n_mismatches, threads) |>
+            dplyr::mutate(y = nchar(s2) - width - .data$y) |>
+            dplyr::mutate(orientation = "reverse")
+        dotplot_data <- dplyr::bind_rows(dotplot_data, reverse_data)
     }
-
-    if (threads == 1 || (nchar(s1) <= chunk_width && nchar(s2) <= chunk_width)) {
-        # if single threaded or both strings are short
-        dotplot_data_fwd <- compute_dotplot_data(s1, s2, width, step, n_mismatches) |>
-            dplyr::mutate(orientation = "forward")
-        if (match_reverse) {
-            s2 <- s2 |>
-                Biostrings::DNAString() |>
-                Biostrings::reverseComplement() |>
-                as.character()
-            dotplot_data_rev <- compute_dotplot_data(s1, s2, width, step, n_mismatches) |>
-                dplyr::mutate(y = nchar(s2) - width - .data$y) |>
-                dplyr::mutate(orientation = "reverse")
-            dotplot_data <- dplyr::bind_rows(dotplot_data_fwd, dotplot_data_rev) |>
-                dplyr::arrange(.data$x)
-        } else {
-            dotplot_data <- dotplot_data_fwd
-        }
-
-    } else {
-        # otherwise, chunk the longer string and compute dotplot data in parallel
-        compute_chunk <- function(s1, s2, width, step, n_mismatches) {
-            compute_dotplot_data(s1, s2, width, step, n_mismatches)
-        }
-
-        # chunk along the longer string
-        chunked_str <- str_break(if (s1_longer) s1 else s2)
-
-        # compute dotplot data for forward matches
-        dotplot_data_fwd <- parallel::mclapply(
-            chunked_str,
-            compute_chunk,
-            # args
-            s2 = if (s1_longer) s2 else s1,
-            width = width,
-            step = step,
-            n_mismatches = n_mismatches,
-            mc.cores = threads
-        )
-
-        dotplot_data_fwd <- purrr::map2(
-            dotplot_data_fwd,
-            seq_along(dotplot_data_fwd),
-            function(df, i) {
-                df$x <- df$x + (i-1) * chunk_width
-                df
-            }
-        )
-
-        dotplot_data_fwd <- dplyr::bind_rows(dotplot_data_fwd) |>
-            dplyr::mutate(orientation = "forward")
-
-        if (match_reverse) {
-            # compute dotplot data for reverse complement matches
-            s2 <- s2 |>
-                Biostrings::DNAString() |>
-                Biostrings::reverseComplement() |>
-                as.character()
-
-            # chunk along the longer string
-            chunked_str <- str_break(if (s1_longer) s1 else s2)
-
-            dotplot_data_rev <- parallel::mclapply(
-                chunked_str,
-                compute_chunk,
-                # args
-                s2 = if (s1_longer) s2 else s1,
-                width = width,
-                step = step,
-                n_mismatches = n_mismatches,
-                mc.cores = threads
-            )
-
-            dotplot_data_rev <- purrr::map2(
-                dotplot_data_rev,
-                seq_along(dotplot_data_rev),
-                function(df, i) {
-                    df$x <- df$x + (i-1) * chunk_width
-                    df
-                }
-            )
-
-            # s2 was reverse complemented, so convert its positions back to the
-            # original strand. It is on y if s1 was chunked, otherwise on x.
-            dotplot_data_rev <- dplyr::bind_rows(dotplot_data_rev)
-            if (s1_longer) {
-                dotplot_data_rev$y <- nchar(s2) - width - dotplot_data_rev$y
-            } else {
-                dotplot_data_rev$x <- nchar(s2) - width - dotplot_data_rev$x
-            }
-            dotplot_data_rev <- dotplot_data_rev |>
-                dplyr::mutate(orientation = "reverse")
-
-            dotplot_data <- dplyr::bind_rows(dotplot_data_fwd, dotplot_data_rev) |>
-            dplyr::arrange(.data$x)
-        } else {
-            dotplot_data <- dotplot_data_fwd
-        }
-
-        # the chunked string was computed as x, so if that was s2 swap back
-        if (!s1_longer) {
-            dotplot_data <- dotplot_data |>
-                dplyr::rename(x = "y", y = "x") |>
-                dplyr::arrange(.data$x)
-        }
-    }
+    dotplot_data <- dplyr::arrange(dotplot_data, .data$x)
 
     if (geom == "auto") {
         if (nchar(s1) > 2000 || nchar(s2) > 2000) {
@@ -211,24 +110,58 @@ seqdotplot <- function(
         p <- p + ggplot2::geom_tile()
     }
 
+    p <- p +
+        ggplot2::scale_x_continuous(expand = c(0, 0), position = "top") +
+        ggplot2::scale_y_reverse(expand = c(0, 0)) +
+        ggplot2::theme_classic() +
+        ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(size = 3))) +
+        ggplot2::theme(panel.border = ggplot2::element_rect(colour = "black", fill = NA)) +
+        ggplot2::xlab(xlab) +
+        ggplot2::ylab(ylab)
+
     if (match_reverse) {
-        p + ggplot2::scale_x_continuous(expand = c(0, 0), position = "top") +
-            ggplot2::scale_y_reverse(expand = c(0, 0)) +
-            ggplot2::theme_classic() +
-            ggplot2::scale_colour_manual(values = c("forward" = "black", "reverse" = "red")) +
-            ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(size=3))) +
-            ggplot2::theme(panel.border = ggplot2::element_rect(colour = "black", fill=NA)) +
-            ggplot2::xlab(xlab) +
-            ggplot2::ylab(ylab)
-    } else {
-        p + ggplot2::scale_x_continuous(expand = c(0, 0), position = "top") +
-            ggplot2::scale_y_reverse(expand = c(0, 0)) +
-            ggplot2::theme_classic() +
-            ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(size=3))) +
-            ggplot2::theme(panel.border = ggplot2::element_rect(colour = "black", fill=NA)) +
-            ggplot2::xlab(xlab) +
-            ggplot2::ylab(ylab)
+        p <- p +
+            ggplot2::scale_colour_manual(values = c("forward" = "black", "reverse" = "red"))
     }
+
+    p
+}
+
+# 0-based start positions of matching windows, as x in s1 and y in s2
+find_matches <- function(s1, s2, width, step, n_mismatches, threads) {
+    # work is split along s1, so make that the longer sequence
+    if (nchar(s2) > nchar(s1)) {
+        matches <- find_matches(s2, s1, width, step, n_mismatches, threads)
+        return(data.frame(x = matches$y, y = matches$x))
+    }
+
+    # a multiple of step, so that every chunk starts on the step grid
+    chunk_width <- ceiling(1000 / step) * step
+    if (threads == 1 || nchar(s1) <= chunk_width) {
+        return(compute_dotplot_data(s1, s2, width, step, n_mismatches))
+    }
+
+    chunk_starts <- seq(0, nchar(s1) - 1, by = chunk_width)
+    chunk_matches <- parallel::mclapply(
+        chunk_starts,
+        function(start) {
+            # overlap the next chunk by width - 1 bases to keep the windows
+            # spanning the boundary
+            chunk <- substr(s1, start + 1, start + chunk_width + width - 1)
+            matches <- compute_dotplot_data(chunk, s2, width, step, n_mismatches)
+            matches$x <- matches$x + start
+            matches
+        },
+        mc.cores = threads
+    )
+    dplyr::bind_rows(chunk_matches)
+}
+
+reverse_complement <- function(s) {
+    s |>
+        Biostrings::DNAString() |>
+        Biostrings::reverseComplement() |>
+        as.character()
 }
 
 # error unless x is a single whole number of at least min
