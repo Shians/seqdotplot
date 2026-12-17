@@ -72,7 +72,7 @@ seqdotplot <- function(
                 Biostrings::reverseComplement() |>
                 as.character()
             dotplot_data_rev <- compute_dotplot_data(s1, s2, width, step, n_mismatches) |>
-                dplyr::mutate(y = nchar(s2) - width - y) |>
+                dplyr::mutate(y = nchar(s2) - width - .data$y) |>
                 dplyr::mutate(orientation = "reverse")
             dotplot_data <- dplyr::bind_rows(dotplot_data_fwd, dotplot_data_rev) |>
                 dplyr::arrange(.data$x)
@@ -176,7 +176,7 @@ seqdotplot <- function(
         }
     }
 
-    p <- ggplot2::ggplot(dotplot_data, ggplot2::aes(x = .data$x, y = .data$y, col = orientation))
+    p <- ggplot2::ggplot(dotplot_data, ggplot2::aes(x = .data$x, y = .data$y, col = .data$orientation))
 
     if (geom == "point") {
         p <- p + ggplot2::geom_point(shape = 15, size = 0.1)

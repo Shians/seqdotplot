@@ -2,4 +2,5 @@
 
 export(seqdotplot)
 importFrom(Rcpp,sourceCpp)
+importFrom(ggplot2,.data)
 useDynLib(seqdotplot, .registration = TRUE)
