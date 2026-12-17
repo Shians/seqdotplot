@@ -53,13 +53,15 @@ seqdotplot <- function(
 
     if (threads == 1 || (nchar(s1) <= chunk_width && nchar(s2) <= chunk_width)) {
         # if single threaded or both strings are short
-        dotplot_data_fwd <- compute_dotplot_data(s1, s2, width, step, n_mismatches)
+        dotplot_data_fwd <- compute_dotplot_data(s1, s2, width, step, n_mismatches) |>
+            dplyr::mutate(orientation = "forward")
         if (match_reverse) {
             s2 <- s2 |>
                 Biostrings::DNAString() |>
                 Biostrings::reverseComplement() |>
                 as.character()
-            dotplot_data_rev <- compute_dotplot_data(s1, s2, width, step, n_mismatches)
+            dotplot_data_rev <- compute_dotplot_data(s1, s2, width, step, n_mismatches) |>
+                dplyr::mutate(orientation = "reverse")
             dotplot_data <- dplyr::bind_rows(dotplot_data_fwd, dotplot_data_rev) |>
                 dplyr::arrange(.data$x)
         } else {
