@@ -26,6 +26,10 @@ seqdotplot <- function(
     match_reverse = TRUE,
     threads = getOption("mc.cores", 1L)
 ) {
+    check_count(width, "width", min = 1)
+    check_count(step, "step", min = 1)
+    check_count(n_mismatches, "n_mismatches", min = 0)
+    check_count(threads, "threads", min = 1)
     stopifnot(n_mismatches < width)
     geom <- match.arg(geom)
 
@@ -33,8 +37,8 @@ seqdotplot <- function(
     ylab <- deparse(substitute(s2))
 
     # ignore case, which often only marks soft-masked repeats
-    s1 <- toupper(as.character(s1))
-    s2 <- toupper(as.character(s2))
+    s1 <- toupper(as_single_sequence(s1, "s1"))
+    s2 <- toupper(as_single_sequence(s2, "s2"))
 
     # s1 is drawn on x and s2 on y, so swap the sequences along with their labels
     if (longer_as_x && nchar(s2) > nchar(s1)) {
@@ -196,4 +200,22 @@ seqdotplot <- function(
             ggplot2::xlab(xlab) +
             ggplot2::ylab(ylab)
     }
+}
+
+# error unless x is a single whole number of at least min
+check_count <- function(x, name, min) {
+    valid <- is.numeric(x) && length(x) == 1 && is.finite(x) &&
+        x == round(x) && x >= min
+    if (!valid) {
+        stop("`", name, "` must be a single whole number >= ", min, call. = FALSE)
+    }
+}
+
+# convert x to a string, erroring unless it holds exactly one non-empty sequence
+as_single_sequence <- function(x, name) {
+    x <- unname(as.character(x))
+    if (length(x) != 1 || is.na(x) || !nzchar(x)) {
+        stop("`", name, "` must be a single non-empty sequence", call. = FALSE)
+    }
+    x
 }

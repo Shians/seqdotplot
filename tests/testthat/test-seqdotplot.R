@@ -121,3 +121,37 @@ test_that("N does not match N", {
     fwd <- hits(seqdotplot(s, s, n_mismatches = 1, threads = 1), "forward")
     expect_equal(fwd$x[fwd$x == fwd$y], 0:191)
 })
+
+test_that("invalid numeric arguments are rejected", {
+    s <- "ACGTACGTACGTACGT"
+
+    expect_error(seqdotplot(s, s, n_mismatches = -1), "`n_mismatches` must be")
+    expect_error(seqdotplot(s, s, n_mismatches = 10), "n_mismatches < width")
+    expect_error(seqdotplot(s, s, width = 0), "`width` must be")
+    expect_error(seqdotplot(s, s, width = 2.5), "`width` must be")
+    expect_error(seqdotplot(s, s, threads = NA), "`threads` must be")
+    expect_error(seqdotplot(s, s, step = c(1, 2)), "`step` must be")
+    # checked last, as it never returned before validation was added
+    expect_error(seqdotplot(s, s, step = 0), "`step` must be")
+})
+
+test_that("inputs must be single sequences", {
+    s <- "ACGTACGTACGTACGT"
+
+    expect_error(seqdotplot(c(s, s), s), "`s1` must be")
+    expect_error(seqdotplot(s, NA), "`s2` must be")
+    expect_error(seqdotplot("", s), "`s1` must be")
+    expect_error(seqdotplot(Biostrings::DNAStringSet(c(s, s)), s), "`s1` must be")
+
+    # Biostrings objects holding one sequence are still accepted
+    plain <- hits(seqdotplot(s, s, threads = 1), "forward")
+    dna <- Biostrings::DNAString(s)
+    set <- Biostrings::DNAStringSet(c(a = s))
+    expect_equal(hits(seqdotplot(dna, set, threads = 1), "forward"), plain)
+})
+
+test_that("sequences shorter than the window give an empty plot", {
+    p <- seqdotplot("ACGT", "ACGTACGTACGT", threads = 1)
+    expect_equal(nrow(p$data), 0)
+    expect_no_error(ggplot2::ggplot_build(p))
+})
