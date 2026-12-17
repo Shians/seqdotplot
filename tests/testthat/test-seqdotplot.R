@@ -27,3 +27,14 @@ test_that("reverse matches are placed at the start of their window", {
     p <- seqdotplot(s$query, s$target, width = 20, longer_as_x = TRUE, threads = 2)
     expect_equal(hits(p, "reverse"), s$expected)
 })
+
+test_that("reverse matches are flipped along the reverse complemented sequence", {
+    skip_on_os("windows")
+    set.seed(1)
+    s <- planted_reverse()
+
+    for (threads in 1:2) {
+        p <- seqdotplot(s$target, s$query, width = 20, threads = threads)
+        expect_equal(hits(p, "reverse"), s$expected)
+    }
+})

@@ -61,6 +61,7 @@ seqdotplot <- function(
                 Biostrings::reverseComplement() |>
                 as.character()
             dotplot_data_rev <- compute_dotplot_data(s1, s2, width, step, n_mismatches) |>
+                dplyr::mutate(y = nchar(s2) - width - y) |>
                 dplyr::mutate(orientation = "reverse")
             dotplot_data <- dplyr::bind_rows(dotplot_data_fwd, dotplot_data_rev) |>
                 dplyr::arrange(.data$x)
@@ -131,9 +132,15 @@ seqdotplot <- function(
                 }
             )
 
-            offset <- if (s1_longer) nchar(s1) else nchar(s2)
-            dotplot_data_rev <- dplyr::bind_rows(dotplot_data_rev) |>
-                dplyr::mutate(x = offset - width - x) |>
+            # s2 was reverse complemented, so convert its positions back to the
+            # original strand. It is on y if s1 was chunked, otherwise on x.
+            dotplot_data_rev <- dplyr::bind_rows(dotplot_data_rev)
+            if (s1_longer) {
+                dotplot_data_rev$y <- nchar(s2) - width - dotplot_data_rev$y
+            } else {
+                dotplot_data_rev$x <- nchar(s2) - width - dotplot_data_rev$x
+            }
+            dotplot_data_rev <- dotplot_data_rev |>
                 dplyr::mutate(orientation = "reverse")
 
             dotplot_data <- dplyr::bind_rows(dotplot_data_fwd, dotplot_data_rev) |>
