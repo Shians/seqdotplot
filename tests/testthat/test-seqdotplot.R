@@ -263,3 +263,40 @@ test_that("logical arguments must be TRUE or FALSE", {
     expect_error(seqdotplot(s, s, match_reverse = NA), "`match_reverse` must be TRUE or FALSE")
     expect_error(seqdotplot(s, s, longer_as_x = "a"), "`longer_as_x` must be TRUE or FALSE")
 })
+
+test_that("matches are correct for every window size and step", {
+    set.seed(1)
+    random_bases <- function(n) {
+        sample(c("A", "C", "G", "T", "N"), n, replace = TRUE, prob = c(8, 8, 2, 2, 1))
+    }
+    a <- random_bases(420)
+    b <- random_bases(350)
+    mismatch <- outer(a, b, function(x, y) x != y | x == "N")
+
+    # 255 and 256 are either side of the limit of the smallest counter, and steps
+    # 4 and 5 are either side of the switch between matching methods
+    for (width in c(1, 10, 255, 256)) {
+        x <- seq(0, length(a) - width)
+        y <- seq(0, length(b) - width)
+        counts <- matrix(0, length(x), length(y))
+        for (i in seq_len(width)) {
+            counts <- counts + mismatch[x + i, y + i]
+        }
+        n_mismatches <- min(floor(quantile(counts, 0.1)), width - 1)
+
+        for (step in c(1, 3, 4, 5)) {
+            is_match <- counts <= n_mismatches &
+                outer(x %% step == 0, y %% step == 0)
+            expected <- which(is_match, arr.ind = TRUE) - 1
+            expected <- expected[order(expected[, 1], expected[, 2]), ]
+
+            p <- seqdotplot(
+                paste(a, collapse = ""), paste(b, collapse = ""),
+                width = width, step = step, n_mismatches = n_mismatches, threads = 1
+            )
+            fwd <- hits(p, "forward")
+            expect_equal(fwd$x, as.numeric(expected[, 1]))
+            expect_equal(fwd$y, as.numeric(expected[, 2]))
+        }
+    }
+})
