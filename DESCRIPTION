@@ -16,9 +16,14 @@ LazyData: true
 RoxygenNote: 7.1.2
 LinkingTo: 
     Rcpp
+Depends:
+    R (>= 4.1.0)
 Imports: 
     Rcpp,
     Biostrings,
+    dplyr,
+    ggplot2,
+    parallel,
     purrr
 Suggests:
     testthat (>= 3.0.0)
