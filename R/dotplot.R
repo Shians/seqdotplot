@@ -2,6 +2,7 @@
 #'
 #' Draws a sequence dotplot with forward and reverse complement matching. The
 #' first sequence is represented on the x-axis unless `longer_as_x` is TRUE.
+#' Case is ignored.
 #'
 #' @param s1 the first sequence.
 #' @param s2 the second sequence.
@@ -31,8 +32,9 @@ seqdotplot <- function(
     xlab <- deparse(substitute(s1))
     ylab <- deparse(substitute(s2))
 
-    s1 <- as.character(s1)
-    s2 <- as.character(s2)
+    # ignore case, which often only marks soft-masked repeats
+    s1 <- toupper(as.character(s1))
+    s2 <- toupper(as.character(s2))
 
     # s1 is drawn on x and s2 on y, so swap the sequences along with their labels
     if (longer_as_x && nchar(s2) > nchar(s1)) {

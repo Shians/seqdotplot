@@ -94,3 +94,14 @@ test_that("thread count does not change the result", {
         }
     }
 })
+
+test_that("case is ignored", {
+    set.seed(1)
+    s <- random_seq(300)
+
+    upper <- seqdotplot(s, s, threads = 1)
+    mixed <- seqdotplot(tolower(s), s, threads = 1)
+    for (orientation in c("forward", "reverse")) {
+        expect_equal(hits(mixed, orientation), hits(upper, orientation))
+    }
+})
