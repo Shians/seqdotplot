@@ -110,21 +110,15 @@ seqdotplot <- function(
         p <- p + ggplot2::geom_tile()
     }
 
-    p <- p +
+    p +
         ggplot2::scale_x_continuous(expand = c(0, 0), position = "top") +
         ggplot2::scale_y_reverse(expand = c(0, 0)) +
+        ggplot2::scale_colour_manual(values = c("forward" = "black", "reverse" = "red")) +
         ggplot2::theme_classic() +
         ggplot2::guides(colour = ggplot2::guide_legend(override.aes = list(size = 3))) +
         ggplot2::theme(panel.border = ggplot2::element_rect(colour = "black", fill = NA)) +
         ggplot2::xlab(xlab) +
         ggplot2::ylab(ylab)
-
-    if (match_reverse) {
-        p <- p +
-            ggplot2::scale_colour_manual(values = c("forward" = "black", "reverse" = "red"))
-    }
-
-    p
 }
 
 # 0-based start positions of matching windows, as x in s1 and y in s2

@@ -189,3 +189,16 @@ test_that("matches agree with a direct comparison of every window", {
         expect_equal(fwd$y, as.numeric(expected[, 2]))
     }
 })
+
+test_that("forward matches are black with or without reverse matches", {
+    set.seed(1)
+    s <- random_seq(300)
+
+    for (geom in c("point", "tile")) {
+        for (match_reverse in c(TRUE, FALSE)) {
+            p <- seqdotplot(s, s, geom = geom, match_reverse = match_reverse, threads = 1)
+            colours <- ggplot2::layer_data(p)$colour
+            expect_equal(unique(colours[p$data$orientation == "forward"]), "black")
+        }
+    }
+})
