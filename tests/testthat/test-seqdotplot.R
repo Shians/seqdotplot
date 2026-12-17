@@ -155,3 +155,12 @@ test_that("sequences shorter than the window give an empty plot", {
     expect_equal(nrow(p$data), 0)
     expect_no_error(ggplot2::ggplot_build(p))
 })
+
+test_that("Windows falls back to a single thread", {
+    local_mocked_bindings(is_windows = function() TRUE)
+    set.seed(1)
+    s <- random_seq(1500)
+
+    expect_warning(p <- seqdotplot(s, s, threads = 2), "not supported on Windows")
+    expect_equal(p$data, seqdotplot(s, s, threads = 1)$data)
+})

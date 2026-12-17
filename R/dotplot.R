@@ -12,7 +12,8 @@
 #' @param geom the geom used to draw the dots.
 #' @param longer_as_x if TRUE, the longer sequence will be represented on the
 #'  x-axis. If FALSE, the first sequence will be represented on the x-axis.
-#' @param threads the number of threads to use.
+#' @param threads the number of threads to use. Windows only supports one, so
+#'  larger values give a warning there and run on a single thread.
 #'
 #' @return ggplot2::ggplot object containing the sequence dotplot
 #' @export
@@ -32,6 +33,7 @@ seqdotplot <- function(
     check_count(threads, "threads", min = 1)
     stopifnot(n_mismatches < width)
     geom <- match.arg(geom)
+    threads <- usable_threads(threads)
 
     xlab <- deparse(substitute(s1))
     ylab <- deparse(substitute(s2))
@@ -218,4 +220,17 @@ as_single_sequence <- function(x, name) {
         stop("`", name, "` must be a single non-empty sequence", call. = FALSE)
     }
     x
+}
+
+is_windows <- function() {
+    .Platform$OS.type == "windows"
+}
+
+# parallel::mclapply() relies on forking, which Windows does not support
+usable_threads <- function(threads) {
+    if (threads > 1 && is_windows()) {
+        warning("multiple threads are not supported on Windows, using 1", call. = FALSE)
+        return(1)
+    }
+    threads
 }

@@ -27,7 +27,8 @@ seqdotplot(
 
 \item{geom}{the geom used to draw the dots.}
 
-\item{threads}{the number of threads to use.}
+\item{threads}{the number of threads to use. Windows only supports one, so
+larger values give a warning there and run on a single thread.}
 }
 \value{
 ggplot object containing the sequence dotplot
