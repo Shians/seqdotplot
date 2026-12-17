@@ -11,30 +11,65 @@ seqdotplot(
   step = 1,
   n_mismatches = 0,
   geom = c("auto", "point", "tile"),
+  longer_as_x = FALSE,
+  match_reverse = TRUE,
   threads = getOption("mc.cores", 1L)
 )
 }
 \arguments{
-\item{s1}{the first sequence.}
+\item{s1, s2}{The sequences to compare. Each a single non-empty string, or an
+object that \code{as.character()} converts to one, such as a
+\link[Biostrings:DNAString]{Biostrings::DNAString}. \code{s1} is drawn on the x-axis and \code{s2} on the y-axis
+unless \code{longer_as_x} swaps them. The axes are labelled with the expressions
+passed as arguments.}
 
-\item{s2}{the second sequence.}
+\item{width}{A whole number >= 1. The window size in bases.}
 
-\item{width}{the width of the window for comparing matches.}
+\item{step}{A whole number >= 1. The distance in bases between the starts of
+successive windows, in both sequences.}
 
-\item{step}{the step size to move the window forward.}
+\item{n_mismatches}{A whole number >= 0 and less than \code{width}. The most
+mismatches allowed in a matching window.}
 
-\item{n_mismatches}{the allowed number of mismatches within window.}
+\item{geom}{A string. \code{"point"} draws small fixed-size points and \code{"tile"}
+draws tiles that scale with the plot. \code{"auto"}, the default, uses points if
+either sequence is longer than 2000 bases and tiles otherwise.}
 
-\item{geom}{the geom used to draw the dots.}
+\item{longer_as_x}{A logical scalar. If \code{TRUE}, the longer sequence is drawn
+on the x-axis. If \code{FALSE}, the default, \code{s1} is.}
 
-\item{threads}{the number of threads to use. Windows only supports one, so
-larger values give a warning there and run on a single thread.}
+\item{match_reverse}{A logical scalar. If \code{TRUE}, the default, matches to the
+reverse complement are also drawn, in red.}
+
+\item{threads}{A whole number >= 1. The number of threads to use. Windows only
+supports one, so larger values give a warning there and run on a single
+thread.}
 }
 \value{
-ggplot object containing the sequence dotplot
+A \link[ggplot2:ggplot]{ggplot2::ggplot} object. Its data has one row per match, with the
+0-based window start positions \code{x} and \code{y}, and \code{orientation}, either
+\code{"forward"} or \code{"reverse"}. Reverse matches are positioned on the original
+strand of both sequences.
 }
 \description{
-Draws a sequence dotplot with forward and reverse complement matching. The
-first sequence is represented on the x-axis unless `longer_as_x` is TRUE.
-Case is ignored, and N counts as a mismatch to every base including N.
+Compares every window of one sequence against every window of another and
+draws a dot where they match, on either the forward or the reverse complement
+strand. Intended for DNA sequences.
+}
+\details{
+Case is ignored. N counts as a mismatch to every base, including
+another N.
+}
+\examples{
+set.seed(1)
+bases <- sample(c("A", "C", "G", "T"), 300, replace = TRUE)
+original <- paste(bases, collapse = "")
+seqdotplot(original, original)
+
+# an inversion of bases 101 to 200 appears as a reverse match
+complement <- c(A = "T", C = "G", G = "C", T = "A")
+bases[101:200] <- rev(complement[bases[101:200]])
+inverted <- paste(bases, collapse = "")
+seqdotplot(original, inverted)
+
 }

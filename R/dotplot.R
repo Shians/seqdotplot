@@ -1,24 +1,51 @@
 #' Draw sequence dotplot
 #'
-#' Draws a sequence dotplot with forward and reverse complement matching. The
-#' first sequence is represented on the x-axis unless `longer_as_x` is TRUE.
-#' Case is ignored, and N counts as a mismatch to every base including N.
+#' Compares every window of one sequence against every window of another and
+#' draws a dot where they match, on either the forward or the reverse complement
+#' strand. Intended for DNA sequences.
 #'
-#' @param s1 the first sequence.
-#' @param s2 the second sequence.
-#' @param width the width of the window for comparing matches.
-#' @param step the step size to move the window forward.
-#' @param n_mismatches the allowed number of mismatches within window.
-#' @param geom the geom used to draw the dots.
-#' @param longer_as_x if TRUE, the longer sequence will be represented on the
-#'  x-axis. If FALSE, the first sequence will be represented on the x-axis.
-#' @param threads the number of threads to use. Windows only supports one, so
-#'  larger values give a warning there and run on a single thread.
+#' @param s1,s2 The sequences to compare. Each a single non-empty string, or an
+#'   object that `as.character()` converts to one, such as a
+#'   [Biostrings::DNAString]. `s1` is drawn on the x-axis and `s2` on the y-axis
+#'   unless `longer_as_x` swaps them. The axes are labelled with the expressions
+#'   passed as arguments.
+#' @param width A whole number >= 1. The window size in bases.
+#' @param step A whole number >= 1. The distance in bases between the starts of
+#'   successive windows, in both sequences.
+#' @param n_mismatches A whole number >= 0 and less than `width`. The most
+#'   mismatches allowed in a matching window.
+#' @param geom A string. `"point"` draws small fixed-size points and `"tile"`
+#'   draws tiles that scale with the plot. `"auto"`, the default, uses points if
+#'   either sequence is longer than 2000 bases and tiles otherwise.
+#' @param longer_as_x A logical scalar. If `TRUE`, the longer sequence is drawn
+#'   on the x-axis. If `FALSE`, the default, `s1` is.
+#' @param match_reverse A logical scalar. If `TRUE`, the default, matches to the
+#'   reverse complement are also drawn, in red.
+#' @param threads A whole number >= 1. The number of threads to use. Windows only
+#'   supports one, so larger values give a warning there and run on a single
+#'   thread.
 #'
-#' @return ggplot2::ggplot object containing the sequence dotplot
-#' @export
+#' @return A [ggplot2::ggplot] object. Its data has one row per match, with the
+#'   0-based window start positions `x` and `y`, and `orientation`, either
+#'   `"forward"` or `"reverse"`. Reverse matches are positioned on the original
+#'   strand of both sequences.
+#'
+#' @details Case is ignored. N counts as a mismatch to every base, including
+#'   another N.
 #'
 #' @examples
+#' set.seed(1)
+#' bases <- sample(c("A", "C", "G", "T"), 300, replace = TRUE)
+#' original <- paste(bases, collapse = "")
+#' seqdotplot(original, original)
+#'
+#' # an inversion of bases 101 to 200 appears as a reverse match
+#' complement <- c(A = "T", C = "G", G = "C", T = "A")
+#' bases[101:200] <- rev(complement[bases[101:200]])
+#' inverted <- paste(bases, collapse = "")
+#' seqdotplot(original, inverted)
+#'
+#' @export
 seqdotplot <- function(
     s1, s2,
     width = 10, step = 1, n_mismatches = 0,
